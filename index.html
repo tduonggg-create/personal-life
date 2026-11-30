@@ -258,17 +258,22 @@
     // =========================================================================
     // 1. SAFE ID GENERATOR & STATE INITIALIZATION (ALWAYS POPULATED SAMPLE DATA)
     // =========================================================================
-    const STORAGE_KEY = 'tduonggg_life_os_v5';
+    const STORAGE_KEY = 'tduonggg_life_os_v6';
     let idCounter = 1;
 
-    /**
-     * Safe unique ID generator without relying on undefined `uid`.
-     */
     function createId(prefix = 'item') {
       idCounter += 1;
       const randomPart = Math.random().toString(36).slice(2, 7);
       return `${prefix}_${Date.now().toString(36)}_${idCounter}_${randomPart}`;
     }
+
+    const ALLOCATION_BUCKETS = [
+      { key: 'dining', label: 'Dining (Ăn uống)', shortLabel: 'Dining · Ăn uống' },
+      { key: 'catCare', label: 'Cat Care (Nuôi mèo)', shortLabel: 'Cat Care · Nuôi mèo' },
+      { key: 'personal', label: 'Personal (Cá nhân)', shortLabel: 'Personal · Cá nhân' },
+      { key: 'buffer', label: 'Buffer (Phát sinh)', shortLabel: 'Buffer · Phát sinh' },
+      { key: 'savings', label: 'Savings / Reserve (Để dành)', shortLabel: 'Savings · Để dành' }
+    ];
 
     const FOOD_DICTIONARY = [
       { keys: ['pho bo', 'phở bò', 'pho', 'phở', 'beef noodle'], label: 'Phở bò', baseGrams: 450, kcal: 460, protein: 28, carbs: 54, fat: 13 },
@@ -308,12 +313,12 @@
           { id: createId('ev'), title: 'Đối soát chi tiêu & trích quỹ tiết kiệm tháng', time: '20:00', horizon: 'month', location: 'Cá nhân', reminderMin: 30, snoozed: 0 }
         ],
         transactions: [
-          { id: createId('fin'), type: 'expense', category: 'Dining', title: 'Ăn sáng phở bò & cà phê sữa đá', amount: 85000, horizon: 'day' },
-          { id: createId('fin'), type: 'expense', category: 'Transport', title: 'Di chuyển xe công nghệ trong ngày', amount: 45000, horizon: 'day' },
-          { id: createId('fin'), type: 'income', category: 'Side Income', title: 'Thu nhập dự án thiết kế nhỏ', amount: 1500000, horizon: 'day' },
-          { id: createId('fin'), type: 'expense', category: 'Groceries', title: 'Mua thực phẩm & trái cây tuần này', amount: 680000, horizon: 'week' },
-          { id: createId('fin'), type: 'income', category: 'Salary', title: 'Lương chính hằng tháng', amount: 18500000, horizon: 'month' },
-          { id: createId('fin'), type: 'expense', category: 'Bills', title: 'Tiền nhà, điện nước & internet tháng', amount: 5200000, horizon: 'month' }
+          { id: createId('fin'), type: 'expense', category: 'dining', categoryLabel: 'Dining (Ăn uống)', title: 'Ăn sáng phở bò & cà phê sữa đá', amount: 85000, horizon: 'day' },
+          { id: createId('fin'), type: 'expense', category: 'buffer', categoryLabel: 'Buffer (Phát sinh)', title: 'Gửi xe & di chuyển trong ngày', amount: 45000, horizon: 'day' },
+          { id: createId('fin'), type: 'income', category: 'income', categoryLabel: 'Thu nhập thêm', title: 'Thu nhập dự án thiết kế nhỏ', amount: 1500000, horizon: 'day' },
+          { id: createId('fin'), type: 'expense', category: 'dining', categoryLabel: 'Dining (Ăn uống)', title: 'Mua thực phẩm & trái cây tuần này', amount: 680000, horizon: 'week' },
+          { id: createId('fin'), type: 'income', category: 'income', categoryLabel: 'Thu nhập thêm', title: 'Thưởng hiệu suất tháng', amount: 2500000, horizon: 'month' },
+          { id: createId('fin'), type: 'expense', category: 'catCare', categoryLabel: 'Cat Care (Nuôi mèo)', title: 'Cát vệ sinh & pate cho mèo', amount: 350000, horizon: 'month' }
         ],
         budgetPlan: {
           cycleMonth: '2026-12',
@@ -332,16 +337,16 @@
             { id: createId('mand'), label: 'Đã trừ', amount: 1200000 }
           ],
           allocations: {
-            dining: 1200000,
-            catCare: 500000,
+            dining: 1100000,
+            catCare: 400000,
             personal: 300000,
-            buffer: 349000,
-            savings: 600000
+            buffer: 300000,
+            savings: 849000
           },
           checklist: [
-            { id: createId('chk'), label: 'Tách riêng 500k tiền nuôi mèo', done: false },
-            { id: createId('chk'), label: 'Giữ riêng 600k tiền dự phòng', done: false },
-            { id: createId('chk'), label: 'Không mua sắm cá nhân ngoài ngân sách 300k', done: false },
+            { id: createId('chk'), label: 'Tách riêng tiền nuôi mèo theo mục đã chia', done: false },
+            { id: createId('chk'), label: 'Giữ nguyên phần lẻ để dành trong Savings / Reserve', done: false },
+            { id: createId('chk'), label: 'Chọn đúng mục đã chia mỗi khi ghi chi tiêu', done: false },
             { id: createId('chk'), label: 'Theo dõi chi tiêu ăn uống mỗi ngày', done: false },
             { id: createId('chk'), label: 'Kiểm tra số dư vào mỗi Chủ nhật', done: false }
           ]
@@ -427,10 +432,13 @@
           notes: Array.isArray(parsed.notes) ? parsed.notes : fallback.notes
         };
 
-        // Ensure every record has a valid id
         merged.tasks.forEach((t, idx) => { if (!t.id) t.id = `task_init_${idx}`; });
         merged.events.forEach((e, idx) => { if (!e.id) e.id = `ev_init_${idx}`; });
-        merged.transactions.forEach((tr, idx) => { if (!tr.id) tr.id = `fin_init_${idx}`; });
+        merged.transactions.forEach((tr, idx) => {
+          if (!tr.id) tr.id = `fin_init_${idx}`;
+          if (!tr.category) tr.category = tr.type === 'income' ? 'income' : 'dining';
+          if (!tr.categoryLabel) tr.categoryLabel = getCategoryLabel(tr.category, tr.type);
+        });
         merged.budgetPlan.mandatoryItems.forEach((mi, idx) => { if (!mi.id) mi.id = `mand_init_${idx}`; });
         merged.budgetPlan.checklist.forEach((ck, idx) => { if (!ck.id) ck.id = `chk_init_${idx}`; });
         merged.health.meals.forEach((m, idx) => { if (!m.id) m.id = `meal_init_${idx}`; });
@@ -456,13 +464,31 @@
     }
 
     // =========================================================================
-    // 2. FORMATTING, CALORIE ESTIMATOR & METRIC CALCULATIONS
+    // 2. NUMBER / CURRENCY FORMATTING, CALORIE ESTIMATOR & SMART SPLITTER
     // =========================================================================
-    function formatVND(amount) {
+    function formatDots(amount) {
       const num = Number(amount) || 0;
       const sign = num < 0 ? '-' : '';
       const formatted = Math.round(Math.abs(num)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-      return `${sign}${formatted} ₫`;
+      return `${sign}${formatted}`;
+    }
+
+    function formatVND(amount) {
+      return `${formatDots(amount)} ₫`;
+    }
+
+    /**
+     * Parses dot- or comma-grouped Vietnamese currency inputs like "400.000", "1,100,000", "1100000".
+     */
+    function parseGroupedVnd(rawInput) {
+      if (typeof rawInput === 'number') {
+        return Number.isFinite(rawInput) ? Math.round(rawInput) : 0;
+      }
+      const str = String(rawInput || '').trim();
+      if (!str) return 0;
+      const digitsOnly = str.replace(/[^\d-]/g, '');
+      const val = Number(digitsOnly);
+      return Number.isFinite(val) ? Math.round(val) : 0;
     }
 
     function escapeHtml(str) {
@@ -478,9 +504,14 @@
       return String(str || '').toLowerCase().trim();
     }
 
-    /**
-     * Estimates calories and macros from food/drink name and optional gram weight.
-     */
+    function getCategoryLabel(categoryKey, txType = 'expense') {
+      if (txType === 'income' || categoryKey === 'income') {
+        return 'Thu nhập thêm';
+      }
+      const found = ALLOCATION_BUCKETS.find((b) => b.key === categoryKey);
+      return found ? found.label : 'Dining (Ăn uống)';
+    }
+
     function estimateFoodNutrition(rawName, rawGrams) {
       const text = normalizeText(rawName);
       const matched = FOOD_DICTIONARY.find((item) =>
@@ -520,9 +551,6 @@
       };
     }
 
-    /**
-     * Converts shorthand tokens (numbers <= 200000 treated as thousands of VNĐ, else full VNĐ).
-     */
     function normalizeAmountToken(rawToken) {
       const cleaned = String(rawToken || '').replace(/[^\d.-]/g, '').trim();
       const val = Number(cleaned);
@@ -530,9 +558,6 @@
       return val <= 200000 ? Math.round(val * 1000) : Math.round(val);
     }
 
-    /**
-     * Parses quick expression like '11299 - 1500 - 300 - 350 - 100 - 400 - 2500 - 2000 - 1200'.
-     */
     function parseQuickBudgetExpression(exprText) {
       const parts = String(exprText || '')
         .split('-')
@@ -541,30 +566,63 @@
 
       if (parts.length === 0) return null;
       const startingAmount = normalizeAmountToken(parts[0]);
-      const mandatoryItems = parts.slice(1).map((tok) => ({
-        id: createId('mand'),
-        label: 'Đã trừ',
-        amount: normalizeAmountToken(tok)
-      })).filter((item) => item.amount > 0);
+      const mandatoryItems = parts
+        .slice(1)
+        .map((tok) => ({
+          id: createId('mand'),
+          label: 'Đã trừ',
+          amount: normalizeAmountToken(tok)
+        }))
+        .filter((item) => item.amount > 0);
 
       return { startingAmount, mandatoryItems };
     }
 
+    function roundEvenStep(amount, step = 100000) {
+      return Math.max(0, Math.round((Number(amount) || 0) / step) * step);
+    }
+
     /**
-     * Allocates remaining balance smartly into Dining, Cat Care, Personal, Buffer, and Savings / Reserve.
+     * Rounds spending buckets to clean multiples (e.g. 1.100.000, 400.000, 300.000, 300.000)
+     * and assigns exact remaining balance (including odd digits) to `savings` (Để dành).
      */
     function computeSmartAllocations(remainingVnd) {
       const rem = Math.max(0, Math.round(Number(remainingVnd) || 0));
       if (rem === 0) {
         return { dining: 0, catCare: 0, personal: 0, buffer: 0, savings: 0 };
       }
-      // Smart default split modeled after 2.949.000đ -> 1.200k dining, 500k cat, 300k personal, 349k buffer, 600k savings
-      const dining = Math.round(rem * 0.4069);
-      const catCare = Math.round(rem * 0.1695);
-      const personal = Math.round(rem * 0.1017);
-      const savings = Math.round(rem * 0.2035);
-      const buffer = Math.max(0, rem - (dining + catCare + personal + savings));
+
+      const step = rem >= 1000000 ? 100000 : rem >= 200000 ? 50000 : 10000;
+      let dining = roundEvenStep(rem * 0.37, step);
+      let catCare = roundEvenStep(rem * 0.14, step);
+      let personal = roundEvenStep(rem * 0.10, step);
+      let buffer = roundEvenStep(rem * 0.10, step);
+
+      // Ensure rounded spending buckets do not exceed remaining balance
+      while (dining + catCare + personal + buffer > rem && step > 0) {
+        if (buffer >= step) buffer -= step;
+        else if (personal >= step) personal -= step;
+        else if (catCare >= step) catCare -= step;
+        else if (dining >= step) dining -= step;
+        else break;
+      }
+
+      const savings = Math.max(0, rem - (dining + catCare + personal + buffer));
       return { dining, catCare, personal, buffer, savings };
+    }
+
+    /**
+     * When user edits one of the 4 even-rounded spending buckets manually,
+     * automatically recalculates `savings` (Để dành) to absorb the exact remaining amount.
+     */
+    function rebalanceSavingsFromSpending(remainingVnd, allocationsObj) {
+      const rem = Math.max(0, Math.round(Number(remainingVnd) || 0));
+      const spentPlanned =
+        Number(allocationsObj.dining || 0) +
+        Number(allocationsObj.catCare || 0) +
+        Number(allocationsObj.personal || 0) +
+        Number(allocationsObj.buffer || 0);
+      allocationsObj.savings = Math.max(0, rem - spentPlanned);
     }
 
     function getNextMonthIso(ymStr) {
@@ -587,24 +645,18 @@
       return `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
     }
 
-    /**
-     * Automatically prepares next month's budget cycle keeping recurring mandatory items
-     * and auto-splitting remaining funds without manual re-entry.
-     */
     function rollOverToNextMonthBudget(customStartingVnd = null) {
       const bp = appState.budgetPlan;
       const nextYm = getNextMonthIso(bp.cycleMonth);
       const nextPayday = getLastDayOfMonthIso(nextYm);
       const totalMandatory = bp.mandatoryItems.reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
-      // Estimate next month's starting amount from salary transaction if available, else keep current startingAmount
-      const salaryTx = appState.transactions.find((t) => t.type === 'income' && Number(t.amount) > 0);
       const nextStarting =
         Number(customStartingVnd) > 0
           ? Math.round(Number(customStartingVnd))
           : Number(bp.startingAmount) > 0
           ? Number(bp.startingAmount)
-          : Number(salaryTx?.amount || 11299000);
+          : 11299000;
 
       const remaining = nextStarting - totalMandatory;
       bp.cycleMonth = nextYm;
@@ -624,9 +676,6 @@
       return `${dd}/${mm}`;
     }
 
-    /**
-     * Generates weekly dining split rows from today (or 30/11/2026) up to paydayDate.
-     */
     function buildWeeklyDiningSchedule(diningTotalVnd, paydayStr) {
       const totalDining = Math.max(0, Math.round(Number(diningTotalVnd) || 0));
       const now = new Date();
@@ -697,7 +746,6 @@
 
       const filteredEvents = appState.events.filter((e) => matchesHorizon(e.horizon, h));
 
-      // Base starting cashflow = remaining balance after mandatory expenses (no re-entry needed)
       const bp = appState.budgetPlan || {};
       const totalMandatory = Array.isArray(bp.mandatoryItems)
         ? bp.mandatoryItems.reduce((sum, item) => sum + Number(item.amount || 0), 0)
@@ -709,13 +757,15 @@
       const extraExpense = filteredTx.filter((tr) => tr.type === 'expense').reduce((s, tr) => s + Number(tr.amount || 0), 0);
       const netCashflow = baseAfterMandatory + extraIncome - extraExpense;
 
-      const budgetMap = {
-        day: 350000,
-        week: 2200000,
-        month: 8500000,
-        overall: 15000000
-      };
-      const budgetLimit = Math.max(1, Number(baseAfterMandatory > 0 ? baseAfterMandatory : budgetMap[h] || 350000));
+      // Spent per allocated bucket across all active transactions
+      const spentByBucket = { dining: 0, catCare: 0, personal: 0, buffer: 0, savings: 0 };
+      appState.transactions.forEach((tr) => {
+        if (tr.type === 'expense' && spentByBucket[tr.category] !== undefined) {
+          spentByBucket[tr.category] += Number(tr.amount || 0);
+        }
+      });
+
+      const budgetLimit = Math.max(1, Number(baseAfterMandatory > 0 ? baseAfterMandatory : 1000000));
       const budgetUsagePct = budgetLimit > 0 ? Math.min(100, Math.round((extraExpense / budgetLimit) * 100)) : 0;
 
       const meals = appState.health.meals || [];
@@ -734,7 +784,6 @@
       else if (bmi >= 23 && bmi < 25) bmiStatus = 'Thừa cân nhẹ';
       else if (bmi >= 25) bmiStatus = 'Cần kiểm soát cân nặng';
 
-      // Weight loss progress toward targetW (assuming starting baseline is max of currW + 2.5 or targetW + 4.5)
       const startBaseline = Math.max(currW, targetW + 4.5);
       const totalToLose = Math.max(0.1, startBaseline - targetW);
       const lostSoFar = Math.max(0, startBaseline - currW);
@@ -753,6 +802,7 @@
         incomeTotal: extraIncome,
         expenseTotal: extraExpense,
         netCashflow,
+        spentByBucket,
         budgetLimit,
         budgetUsagePct,
         totalCalories,
@@ -1069,7 +1119,7 @@
             </table>
           </div>
 
-          <!-- Reset Controls for Day / Week / Month / Overall / All Data -->
+          <!-- Reset Controls -->
           <div class="pt-2 border-t border-peach/60 space-y-2">
             <p class="text-[11px] font-semibold text-muted">Xóa / Reset dữ liệu theo khung thời gian hoặc toàn bộ:</p>
             <div class="flex flex-wrap gap-1.5">
@@ -1241,7 +1291,7 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-bold text-ink">Mandatory-Expense Budget Splitter</h2>
-              <p class="text-[11px] text-muted">Nhập số tiền ban đầu & các khoản bắt buộc chi để tự động chia phần còn lại.</p>
+              <p class="text-[11px] text-muted">Các khoản chi làm tròn số chẵn, phần lẻ còn lại tự vào Savings / Để dành.</p>
             </div>
             <button
               type="button"
@@ -1270,16 +1320,16 @@
             </div>
           </form>
 
-          <!-- Starting Amount & Payday Date -->
+          <!-- Starting Amount (Dot/Comma Formatted) & Payday Date -->
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[11px] font-semibold text-ink mb-1">Số tiền ban đầu (VNĐ)</label>
               <input
-                type="number"
-                min="0"
-                step="1000"
-                value="${bp.startingAmount}"
+                type="text"
+                inputmode="numeric"
+                value="${formatDots(bp.startingAmount)}"
                 onchange="updateStartingAmount(this.value)"
+                placeholder="VD: 11.299.000"
                 class="w-full px-3 py-2 rounded-xl bg-cream border border-peach text-xs font-semibold focus:outline-none focus:border-blush"
               />
             </div>
@@ -1356,42 +1406,62 @@
             </div>
 
             <form onsubmit="addMandatoryItemFromForm(event)" class="flex gap-1.5 pt-1">
-              <input name="amount" type="number" min="1000" step="1000" required placeholder="Nhập số tiền đã trừ (VNĐ)" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-cream border border-peach text-xs focus:outline-none focus:border-blush" />
+              <input name="amount" type="text" inputmode="numeric" required placeholder="VD: 400.000 hoặc 1.500.000" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-cream border border-peach text-xs focus:outline-none focus:border-blush" />
               <button type="submit" class="px-3.5 py-2 rounded-xl bg-blush hover:bg-blushDeep text-white text-xs font-semibold shrink-0 transition">
                 + Trừ khoản
               </button>
             </form>
           </div>
 
-          <!-- Remaining Funds Allocation (Dining, Cat Care, Personal, Buffer, Savings / Reserve) -->
+          <!-- Remaining Funds Allocation (Even-Rounded Spending + Remainder to Savings / Reserve) -->
           <div class="space-y-2 pt-2 border-t border-peach/60">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <p class="text-[11px] font-bold text-ink">Phân bổ số tiền còn lại (${formatVND(remainingBalance)})</p>
               <span class="text-[10px] font-semibold ${unallocatedDiff === 0 ? 'text-emerald-700' : 'text-blushDeep'}">
                 ${unallocatedDiff === 0 ? 'Đã phân bổ khớp 100%' : `Chênh lệch: ${formatVND(unallocatedDiff)}`}
               </span>
             </div>
+            <p class="text-[10px] text-muted">Có thể gõ dấu . hoặc , (VD: 1.100.000 hoặc 400.000). Khi sửa các khoản chi, phần lẻ tự chuyển vào Để dành.</p>
 
             <div class="grid grid-cols-2 gap-2">
-              <div class="p-2.5 rounded-2xl bg-cream/85 border border-peach/60">
-                <label class="block text-[10px] font-semibold text-muted">Dining (Ăn uống)</label>
-                <input type="number" min="0" step="1000" value="${alloc.dining}" onchange="updateAllocationField('dining', this.value)" class="w-full mt-1 px-2 py-1 rounded-lg bg-white border border-peach text-xs font-bold text-ink" />
+              <div class="p-2.5 rounded-2xl bg-cream/85 border border-peach/60 space-y-1">
+                <div class="flex items-center justify-between">
+                  <label class="block text-[10px] font-semibold text-muted">Dining (Ăn uống)</label>
+                  <span class="text-[10px] text-blushDeep font-semibold">Đã chi: ${formatDots(m.spentByBucket.dining)}</span>
+                </div>
+                <input type="text" inputmode="numeric" value="${formatDots(alloc.dining)}" onchange="updateAllocationField('dining', this.value)" class="w-full px-2 py-1 rounded-lg bg-white border border-peach text-xs font-bold text-ink" />
               </div>
-              <div class="p-2.5 rounded-2xl bg-cream/85 border border-peach/60">
-                <label class="block text-[10px] font-semibold text-muted">Cat Care (Nuôi mèo)</label>
-                <input type="number" min="0" step="1000" value="${alloc.catCare}" onchange="updateAllocationField('catCare', this.value)" class="w-full mt-1 px-2 py-1 rounded-lg bg-white border border-peach text-xs font-bold text-ink" />
+
+              <div class="p-2.5 rounded-2xl bg-cream/85 border border-peach/60 space-y-1">
+                <div class="flex items-center justify-between">
+                  <label class="block text-[10px] font-semibold text-muted">Cat Care (Nuôi mèo)</label>
+                  <span class="text-[10px] text-blushDeep font-semibold">Đã chi: ${formatDots(m.spentByBucket.catCare)}</span>
+                </div>
+                <input type="text" inputmode="numeric" value="${formatDots(alloc.catCare)}" onchange="updateAllocationField('catCare', this.value)" class="w-full px-2 py-1 rounded-lg bg-white border border-peach text-xs font-bold text-ink" />
               </div>
-              <div class="p-2.5 rounded-2xl bg-cream/85 border border-peach/60">
-                <label class="block text-[10px] font-semibold text-muted">Personal (Cá nhân)</label>
-                <input type="number" min="0" step="1000" value="${alloc.personal}" onchange="updateAllocationField('personal', this.value)" class="w-full mt-1 px-2 py-1 rounded-lg bg-white border border-peach text-xs font-bold text-ink" />
+
+              <div class="p-2.5 rounded-2xl bg-cream/85 border border-peach/60 space-y-1">
+                <div class="flex items-center justify-between">
+                  <label class="block text-[10px] font-semibold text-muted">Personal (Cá nhân)</label>
+                  <span class="text-[10px] text-blushDeep font-semibold">Đã chi: ${formatDots(m.spentByBucket.personal)}</span>
+                </div>
+                <input type="text" inputmode="numeric" value="${formatDots(alloc.personal)}" onchange="updateAllocationField('personal', this.value)" class="w-full px-2 py-1 rounded-lg bg-white border border-peach text-xs font-bold text-ink" />
               </div>
-              <div class="p-2.5 rounded-2xl bg-cream/85 border border-peach/60">
-                <label class="block text-[10px] font-semibold text-muted">Buffer (Phát sinh)</label>
-                <input type="number" min="0" step="1000" value="${alloc.buffer}" onchange="updateAllocationField('buffer', this.value)" class="w-full mt-1 px-2 py-1 rounded-lg bg-white border border-peach text-xs font-bold text-ink" />
+
+              <div class="p-2.5 rounded-2xl bg-cream/85 border border-peach/60 space-y-1">
+                <div class="flex items-center justify-between">
+                  <label class="block text-[10px] font-semibold text-muted">Buffer (Phát sinh)</label>
+                  <span class="text-[10px] text-blushDeep font-semibold">Đã chi: ${formatDots(m.spentByBucket.buffer)}</span>
+                </div>
+                <input type="text" inputmode="numeric" value="${formatDots(alloc.buffer)}" onchange="updateAllocationField('buffer', this.value)" class="w-full px-2 py-1 rounded-lg bg-white border border-peach text-xs font-bold text-ink" />
               </div>
-              <div class="col-span-2 p-2.5 rounded-2xl bg-butter/65 border border-peach">
-                <label class="block text-[10px] font-semibold text-muted">Savings / Reserve (Tiết kiệm / Dự phòng)</label>
-                <input type="number" min="0" step="1000" value="${alloc.savings}" onchange="updateAllocationField('savings', this.value)" class="w-full mt-1 px-2 py-1 rounded-lg bg-white border border-peach text-xs font-bold text-ink" />
+
+              <div class="col-span-2 p-2.5 rounded-2xl bg-butter/65 border border-peach space-y-1">
+                <div class="flex items-center justify-between">
+                  <label class="block text-[10px] font-semibold text-muted">Savings / Reserve (Để dành · nhận phần lẻ còn lại)</label>
+                  <span class="text-[10px] font-bold text-emerald-800">${formatVND(alloc.savings)}</span>
+                </div>
+                <input type="text" inputmode="numeric" value="${formatDots(alloc.savings)}" onchange="updateSavingsField(this.value)" class="w-full px-2 py-1 rounded-lg bg-white border border-peach text-xs font-bold text-ink" />
               </div>
             </div>
           </div>
@@ -1492,31 +1562,30 @@
           </div>
         </section>
 
-        <!-- Add Transaction Form (VND) -->
+        <!-- Add Transaction Form Linked to Allocated Buckets -->
         <section class="bg-white rounded-card p-4 shadow-soft border border-peach/70 space-y-3">
           <div>
             <h3 class="text-sm font-bold text-ink">Add Transaction (VNĐ)</h3>
-            <p class="text-[11px] text-muted">Nhập khoản thu hoặc chi tiêu tính bằng đồng Việt Nam.</p>
+            <p class="text-[11px] text-muted">Chọn đúng mục đã phân bổ khi chi tiêu (có thể gõ dấu . hoặc , cho số tiền).</p>
           </div>
 
           <form onsubmit="addTransactionFromForm(event)" class="space-y-2.5">
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[11px] font-semibold text-ink mb-1">Loại giao dịch</label>
-                <select name="type" class="w-full px-3 py-2 rounded-xl bg-cream border border-peach text-xs focus:outline-none focus:border-blush">
+                <select name="type" onchange="syncTransactionCategorySelect(this.form)" class="w-full px-3 py-2 rounded-xl bg-cream border border-peach text-xs focus:outline-none focus:border-blush">
                   <option value="expense">Chi tiêu</option>
                   <option value="income">Thu nhập</option>
                 </select>
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-ink mb-1">Danh mục</label>
+                <label class="block text-[11px] font-semibold text-ink mb-1">Mục đã chia</label>
                 <select name="category" class="w-full px-3 py-2 rounded-xl bg-cream border border-peach text-xs focus:outline-none focus:border-blush">
-                  <option value="Dining">Ăn uống</option>
-                  <option value="Transport">Di chuyển</option>
-                  <option value="Shopping">Mua sắm</option>
-                  <option value="Bills">Hóa đơn & nhà ở</option>
-                  <option value="Health">Sức khỏe</option>
-                  <option value="Salary">Lương / Thu nhập</option>
+                  <option value="dining">Dining · Ăn uống (${formatDots(alloc.dining)})</option>
+                  <option value="catCare">Cat Care · Nuôi mèo (${formatDots(alloc.catCare)})</option>
+                  <option value="personal">Personal · Cá nhân (${formatDots(alloc.personal)})</option>
+                  <option value="buffer">Buffer · Phát sinh (${formatDots(alloc.buffer)})</option>
+                  <option value="savings">Savings · Để dành (${formatDots(alloc.savings)})</option>
                 </select>
               </div>
             </div>
@@ -1524,11 +1593,11 @@
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[11px] font-semibold text-ink mb-1">Nội dung</label>
-                <input name="title" type="text" required placeholder="VD: Bún chả, tiền điện..." class="w-full px-3 py-2 rounded-xl bg-cream border border-peach text-xs focus:outline-none focus:border-blush" />
+                <input name="title" type="text" required placeholder="VD: Bún chả, cát mèo..." class="w-full px-3 py-2 rounded-xl bg-cream border border-peach text-xs focus:outline-none focus:border-blush" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-ink mb-1">Số tiền (VNĐ)</label>
-                <input name="amount" type="number" min="1000" step="1000" required placeholder="VD: 150000" class="w-full px-3 py-2 rounded-xl bg-cream border border-peach text-xs focus:outline-none focus:border-blush" />
+                <input name="amount" type="text" inputmode="numeric" required placeholder="VD: 400.000" class="w-full px-3 py-2 rounded-xl bg-cream border border-peach text-xs focus:outline-none focus:border-blush" />
               </div>
             </div>
 
@@ -1554,7 +1623,7 @@
                 <div class="p-3 rounded-2xl bg-cream/85 border border-peach/60 flex items-center justify-between gap-2">
                   <div class="min-w-0">
                     <p class="text-xs font-bold text-ink truncate">${escapeHtml(tr.title)}</p>
-                    <p class="text-[11px] text-muted">${escapeHtml(tr.category)} · ${(tr.horizon || 'day').toUpperCase()}</p>
+                    <p class="text-[11px] text-muted">${escapeHtml(tr.categoryLabel || getCategoryLabel(tr.category, tr.type))} · ${(tr.horizon || 'day').toUpperCase()}</p>
                   </div>
                   <div class="flex items-center gap-2 shrink-0">
                     <span class="text-xs font-bold ${tr.type === 'income' ? 'text-emerald-700' : 'text-blushDeep'}">
@@ -1920,14 +1989,17 @@
       }
     }
 
+    // =========================================================================
+    // 7. INTERACTIVE MUTATIONS & FORM HANDLERS
+    // =========================================================================
     function updateStartingAmount(val) {
-      const num = Math.max(0, Math.round(Number(val) || 0));
+      const num = Math.max(0, parseGroupedVnd(val));
       appState.budgetPlan.startingAmount = num;
       const totalMandatory = appState.budgetPlan.mandatoryItems.reduce((sum, item) => sum + Number(item.amount || 0), 0);
       appState.budgetPlan.allocations = computeSmartAllocations(num - totalMandatory);
       saveState();
       renderApp();
-      showToast('Đã cập nhật số tiền ban đầu & tự chia lại phần còn lại.');
+      showToast('Đã cập nhật số tiền ban đầu & tự chia lại (phần lẻ vào Để dành).');
     }
 
     function updatePaydayDate(val) {
@@ -1954,13 +2026,13 @@
       appState.budgetPlan.allocations = computeSmartAllocations(parsed.startingAmount - totalMandatory);
       saveState();
       renderApp();
-      showToast('Đã tính nhanh & tự phân bổ số tiền còn lại.');
+      showToast('Đã tính nhanh & chia số chẵn, phần lẻ vào Để dành.');
     }
 
     function addMandatoryItemFromForm(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const amount = Math.max(0, Math.round(Number(fd.get('amount') || 0)));
+      const amount = Math.max(0, parseGroupedVnd(fd.get('amount')));
       if (amount <= 0) return;
 
       appState.budgetPlan.mandatoryItems.push({
@@ -1985,8 +2057,21 @@
     }
 
     function updateAllocationField(key, val) {
-      if (!['dining', 'catCare', 'personal', 'buffer', 'savings'].includes(key)) return;
-      appState.budgetPlan.allocations[key] = Math.max(0, Math.round(Number(val) || 0));
+      if (!['dining', 'catCare', 'personal', 'buffer'].includes(key)) return;
+      const num = Math.max(0, parseGroupedVnd(val));
+      appState.budgetPlan.allocations[key] = num;
+
+      const totalMandatory = appState.budgetPlan.mandatoryItems.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const remaining = Number(appState.budgetPlan.startingAmount || 0) - totalMandatory;
+      rebalanceSavingsFromSpending(remaining, appState.budgetPlan.allocations);
+
+      saveState();
+      renderApp();
+      showToast('Đã cập nhật mục chi & chuyển phần lẻ sang Để dành.');
+    }
+
+    function updateSavingsField(val) {
+      appState.budgetPlan.allocations.savings = Math.max(0, parseGroupedVnd(val));
       saveState();
       renderApp();
     }
@@ -1997,7 +2082,7 @@
       bp.allocations = computeSmartAllocations(bp.startingAmount - totalMandatory);
       saveState();
       renderApp();
-      showToast('Đã tự động phân bổ lại phần tiền còn lại.');
+      showToast('Đã chia số chẵn cho các mục chi & dồn phần lẻ vào Để dành.');
     }
 
     function toggleBudgetChecklist(id) {
@@ -2044,17 +2129,35 @@
       showToast('Đã thêm lịch trình mới.');
     }
 
+    function syncTransactionCategorySelect(formEl) {
+      if (!formEl) return;
+      const typeSelect = formEl.querySelector('select[name="type"]');
+      const catSelect = formEl.querySelector('select[name="category"]');
+      if (!typeSelect || !catSelect) return;
+      if (typeSelect.value === 'income') {
+        catSelect.value = 'savings';
+      }
+    }
+
     function addTransactionFromForm(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
       const title = String(fd.get('title') || '').trim();
-      const amount = Number(fd.get('amount') || 0);
-      if (!title || amount <= 0) return;
+      const amount = parseGroupedVnd(fd.get('amount'));
+      if (!title || amount <= 0) {
+        showToast('Vui lòng nhập nội dung và số tiền hợp lệ.');
+        return;
+      }
+
+      const txType = String(fd.get('type') || 'expense');
+      const categoryKey = String(fd.get('category') || 'dining');
+      const categoryLabel = txType === 'income' ? 'Thu nhập thêm' : getCategoryLabel(categoryKey, txType);
 
       appState.transactions.unshift({
         id: createId('fin'),
-        type: String(fd.get('type') || 'expense'),
-        category: String(fd.get('category') || 'Dining'),
+        type: txType,
+        category: categoryKey,
+        categoryLabel,
         title,
         amount,
         horizon: appState.horizon === 'overall' ? 'day' : appState.horizon
@@ -2062,7 +2165,7 @@
 
       saveState();
       renderApp();
-      showToast('Đã lưu giao dịch VNĐ.');
+      showToast(`Đã lưu giao dịch (${categoryLabel}).`);
     }
 
     function updateBodyMetrics(e) {
@@ -2181,6 +2284,8 @@
       });
 
       const fieldsEl = document.getElementById('qa-fields');
+      const alloc = appState.budgetPlan.allocations;
+
       if (type === 'task') {
         fieldsEl.innerHTML = `
           <div>
@@ -2235,13 +2340,25 @@
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-ink mb-1">Số tiền (VNĐ)</label>
-              <input name="amount" type="number" min="1000" step="1000" required placeholder="VD: 65000" class="w-full px-3 py-2 rounded-xl bg-cream border border-peach text-xs" />
+              <label class="block text-[11px] font-semibold text-ink mb-1">Mục đã chia</label>
+              <select name="category" class="w-full px-3 py-2 rounded-xl bg-cream border border-peach text-xs">
+                <option value="dining">Dining · Ăn uống (${formatDots(alloc.dining)})</option>
+                <option value="catCare">Cat Care · Nuôi mèo (${formatDots(alloc.catCare)})</option>
+                <option value="personal">Personal · Cá nhân (${formatDots(alloc.personal)})</option>
+                <option value="buffer">Buffer · Phát sinh (${formatDots(alloc.buffer)})</option>
+                <option value="savings">Savings · Để dành (${formatDots(alloc.savings)})</option>
+              </select>
             </div>
           </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-ink mb-1">Nội dung giao dịch</label>
-            <input name="title" type="text" required placeholder="VD: Trà sữa, gửi xe, thưởng..." class="w-full px-3 py-2.5 rounded-xl bg-cream border border-peach text-xs" />
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-ink mb-1">Nội dung</label>
+              <input name="title" type="text" required placeholder="VD: Trà sữa, cát mèo..." class="w-full px-3 py-2.5 rounded-xl bg-cream border border-peach text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-ink mb-1">Số tiền (VNĐ)</label>
+              <input name="amount" type="text" inputmode="numeric" required placeholder="VD: 400.000" class="w-full px-3 py-2.5 rounded-xl bg-cream border border-peach text-xs" />
+            </div>
           </div>
         `;
       } else if (type === 'health') {
@@ -2253,7 +2370,7 @@
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-ink mb-1">Khối lượng (g)</label>
-              <input name="grams" type="number" min="10" max="2000" step="5" placeholder="Tự động" class="w-full px-3 py-2 rounded-xl bg-cream border border-peach text-xs" />
+              <input name="grams" type="number" min="10" max="2000" step="5" placeholder="Tự động" class="w-full px-2.5 py-2 rounded-xl bg-cream border border-peach text-xs" />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2">
@@ -2312,17 +2429,25 @@
         showToast('Đã thêm sự kiện mới.');
       } else if (currentQaType === 'finance') {
         const title = String(fd.get('title') || '').trim();
-        const amount = Number(fd.get('amount') || 0);
-        if (!title || amount <= 0) return;
+        const amount = parseGroupedVnd(fd.get('amount'));
+        if (!title || amount <= 0) {
+          showToast('Vui lòng nhập nội dung và số tiền hợp lệ.');
+          return;
+        }
+        const txType = String(fd.get('type') || 'expense');
+        const categoryKey = String(fd.get('category') || 'dining');
+        const categoryLabel = txType === 'income' ? 'Thu nhập thêm' : getCategoryLabel(categoryKey, txType);
+
         appState.transactions.unshift({
           id: createId('fin'),
-          type: String(fd.get('type') || 'expense'),
-          category: 'Quick Add',
+          type: txType,
+          category: categoryKey,
+          categoryLabel,
           title,
           amount,
           horizon: appState.horizon === 'overall' ? 'day' : appState.horizon
         });
-        showToast('Đã lưu giao dịch VNĐ.');
+        showToast(`Đã lưu giao dịch (${categoryLabel}).`);
       } else if (currentQaType === 'health') {
         const foodName = String(fd.get('foodName') || '').trim();
         const grams = fd.get('grams');
@@ -2375,7 +2500,6 @@
       if (e.target.id === 'confirm-modal') closeConfirmModal();
     });
 
-    // Initial render with guaranteed sample data fallback
     window.addEventListener('DOMContentLoaded', () => {
       renderApp();
     });
