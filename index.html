@@ -322,14 +322,14 @@
           quickFormula: '11299 - 1500 - 300 - 350 - 100 - 400 - 2500 - 2000 - 1200',
           paydayDate: '2026-12-31',
           mandatoryItems: [
-            { id: createId('mand'), label: 'Tiền c Quý', amount: 1500000 },
-            { id: createId('mand'), label: 'Tiền HĐT', amount: 300000 },
-            { id: createId('mand'), label: 'Tiền nail', amount: 350000 },
-            { id: createId('mand'), label: 'Tiền AK', amount: 100000 },
-            { id: createId('mand'), label: 'Tiền YL', amount: 400000 },
-            { id: createId('mand'), label: 'Tiền nhà', amount: 2500000 },
-            { id: createId('mand'), label: 'Tiền HH', amount: 2000000 },
-            { id: createId('mand'), label: 'Tiền điện thoại', amount: 1200000 }
+            { id: createId('mand'), label: 'Đã trừ', amount: 1500000 },
+            { id: createId('mand'), label: 'Đã trừ', amount: 300000 },
+            { id: createId('mand'), label: 'Đã trừ', amount: 350000 },
+            { id: createId('mand'), label: 'Đã trừ', amount: 100000 },
+            { id: createId('mand'), label: 'Đã trừ', amount: 400000 },
+            { id: createId('mand'), label: 'Đã trừ', amount: 2500000 },
+            { id: createId('mand'), label: 'Đã trừ', amount: 2000000 },
+            { id: createId('mand'), label: 'Đã trừ', amount: 1200000 }
           ],
           allocations: {
             dining: 1200000,
@@ -541,10 +541,9 @@
 
       if (parts.length === 0) return null;
       const startingAmount = normalizeAmountToken(parts[0]);
-      const defaultLabels = ['Tiền c Quý', 'Tiền HĐT', 'Tiền nail', 'Tiền AK', 'Tiền YL', 'Tiền nhà', 'Tiền HH', 'Tiền điện thoại'];
-      const mandatoryItems = parts.slice(1).map((tok, idx) => ({
+      const mandatoryItems = parts.slice(1).map((tok) => ({
         id: createId('mand'),
-        label: defaultLabels[idx] || `Khoản bắt buộc ${idx + 1}`,
+        label: 'Đã trừ',
         amount: normalizeAmountToken(tok)
       })).filter((item) => item.amount > 0);
 
@@ -1320,22 +1319,22 @@
 
           <!-- Mandatory Expense Items List + Add Item -->
           <div class="space-y-2 pt-1">
-            <p class="text-[11px] font-semibold text-ink">Danh sách khoản bắt buộc chi (${bp.mandatoryItems.length})</p>
+            <p class="text-[11px] font-semibold text-ink">Các khoản đã trừ bắt buộc (${bp.mandatoryItems.length})</p>
             <div class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
               ${
                 bp.mandatoryItems.length === 0
-                  ? `<p class="text-xs text-muted py-1">Chưa có khoản bắt buộc chi nào. Thêm bên dưới hoặc dùng chuỗi tính nhanh.</p>`
+                  ? `<p class="text-xs text-muted py-1">Chưa có khoản nào bị trừ. Nhập số tiền cần trừ bên dưới hoặc dùng chuỗi tính nhanh.</p>`
                   : bp.mandatoryItems
                       .map(
                         (item) => `
                     <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-cream/85 border border-peach/60">
-                      <span class="text-xs font-medium text-ink truncate">${escapeHtml(item.label)}</span>
+                      <span class="text-xs font-medium text-muted truncate">Đã trừ</span>
                       <div class="flex items-center gap-2 shrink-0">
-                        <span class="text-xs font-bold text-ink">${formatVND(item.amount)}</span>
+                        <span class="text-xs font-bold text-ink">-${formatVND(item.amount)}</span>
                         <button
                           type="button"
                           onclick="deleteMandatoryItem('${escapeHtml(item.id)}')"
-                          aria-label="Xóa khoản bắt buộc chi"
+                          aria-label="Xóa khoản đã trừ"
                           class="px-2 py-0.5 rounded-lg bg-white hover:bg-rose-50 text-rose-600 text-[11px] font-semibold border border-peach transition"
                         >
                           Xóa
@@ -1348,11 +1347,10 @@
               }
             </div>
 
-            <form onsubmit="addMandatoryItemFromForm(event)" class="grid grid-cols-5 gap-1.5 pt-1">
-              <input name="label" type="text" required placeholder="Tên khoản (VD: Tiền nhà)" class="col-span-2 px-2.5 py-2 rounded-xl bg-cream border border-peach text-xs focus:outline-none focus:border-blush" />
-              <input name="amount" type="number" min="1000" step="1000" required placeholder="Số tiền ₫" class="col-span-2 px-2.5 py-2 rounded-xl bg-cream border border-peach text-xs focus:outline-none focus:border-blush" />
-              <button type="submit" class="py-2 rounded-xl bg-blush hover:bg-blushDeep text-white text-xs font-semibold transition">
-                + Thêm
+            <form onsubmit="addMandatoryItemFromForm(event)" class="flex gap-1.5 pt-1">
+              <input name="amount" type="number" min="1000" step="1000" required placeholder="Nhập số tiền đã trừ (VNĐ)" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-cream border border-peach text-xs focus:outline-none focus:border-blush" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-blush hover:bg-blushDeep text-white text-xs font-semibold shrink-0 transition">
+                + Trừ khoản
               </button>
             </form>
           </div>
@@ -1949,20 +1947,19 @@
     function addMandatoryItemFromForm(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const label = String(fd.get('label') || '').trim();
       const amount = Math.max(0, Math.round(Number(fd.get('amount') || 0)));
-      if (!label || amount <= 0) return;
+      if (amount <= 0) return;
 
       appState.budgetPlan.mandatoryItems.push({
         id: createId('mand'),
-        label,
+        label: 'Đã trừ',
         amount
       });
       const totalMandatory = appState.budgetPlan.mandatoryItems.reduce((sum, item) => sum + Number(item.amount || 0), 0);
       appState.budgetPlan.allocations = computeSmartAllocations(appState.budgetPlan.startingAmount - totalMandatory);
       saveState();
       renderApp();
-      showToast('Đã thêm khoản bắt buộc chi & tự chia lại.');
+      showToast('Đã ghi nhận khoản đã trừ & tự chia lại.');
     }
 
     function deleteMandatoryItem(id) {
