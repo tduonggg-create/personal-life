@@ -697,10 +697,17 @@
 
       const filteredEvents = appState.events.filter((e) => matchesHorizon(e.horizon, h));
 
+      // Base starting cashflow = remaining balance after mandatory expenses (no re-entry needed)
+      const bp = appState.budgetPlan || {};
+      const totalMandatory = Array.isArray(bp.mandatoryItems)
+        ? bp.mandatoryItems.reduce((sum, item) => sum + Number(item.amount || 0), 0)
+        : 0;
+      const baseAfterMandatory = Number(bp.startingAmount || 0) - totalMandatory;
+
       const filteredTx = appState.transactions.filter((tr) => matchesHorizon(tr.horizon, h));
-      const incomeTotal = filteredTx.filter((tr) => tr.type === 'income').reduce((s, tr) => s + Number(tr.amount || 0), 0);
-      const expenseTotal = filteredTx.filter((tr) => tr.type === 'expense').reduce((s, tr) => s + Number(tr.amount || 0), 0);
-      const netCashflow = incomeTotal - expenseTotal;
+      const extraIncome = filteredTx.filter((tr) => tr.type === 'income').reduce((s, tr) => s + Number(tr.amount || 0), 0);
+      const extraExpense = filteredTx.filter((tr) => tr.type === 'expense').reduce((s, tr) => s + Number(tr.amount || 0), 0);
+      const netCashflow = baseAfterMandatory + extraIncome - extraExpense;
 
       const budgetMap = {
         day: 350000,
@@ -708,8 +715,8 @@
         month: 8500000,
         overall: 15000000
       };
-      const budgetLimit = budgetMap[h] || 350000;
-      const budgetUsagePct = budgetLimit > 0 ? Math.min(100, Math.round((expenseTotal / budgetLimit) * 100)) : 0;
+      const budgetLimit = Math.max(1, Number(baseAfterMandatory > 0 ? baseAfterMandatory : budgetMap[h] || 350000));
+      const budgetUsagePct = budgetLimit > 0 ? Math.min(100, Math.round((extraExpense / budgetLimit) * 100)) : 0;
 
       const meals = appState.health.meals || [];
       const totalCalories = meals.reduce((s, m) => s + Number(m.kcal || 0), 0);
@@ -742,8 +749,9 @@
         taskPercent,
         filteredEvents,
         filteredTx,
-        incomeTotal,
-        expenseTotal,
+        baseAfterMandatory,
+        incomeTotal: extraIncome,
+        expenseTotal: extraExpense,
         netCashflow,
         budgetLimit,
         budgetUsagePct,
@@ -1049,8 +1057,8 @@
                 </tr>
                 <tr>
                   <td class="py-2 pr-2 font-semibold text-ink">Cashflow</td>
-                  <td class="py-2 px-2 text-muted">Thu ${formatVND(m.incomeTotal)}</td>
-                  <td class="py-2 pl-2 text-right font-bold text-ink">${formatVND(m.expenseTotal)}</td>
+                  <td class="py-2 px-2 text-muted">Sau trừ: ${formatVND(m.baseAfterMandatory)} · Thu +${formatVND(m.incomeTotal)}</td>
+                  <td class="py-2 pl-2 text-right font-bold text-ink">${formatVND(m.netCashflow)}</td>
                 </tr>
                 <tr>
                   <td class="py-2 pr-2 font-semibold text-ink">Calories & Body</td>
@@ -1450,28 +1458,33 @@
           <div class="flex items-center justify-between">
             <div>
               <h2 class="text-sm font-bold text-ink">Cashflow Summary (${m.horizon})</h2>
-              <p class="text-[11px] text-muted">Đơn vị tiền tệ: VNĐ (₫).</p>
+              <p class="text-[11px] text-muted">Tính trực tiếp từ số dư sau khoản bắt buộc chi (${formatVND(m.baseAfterMandatory)}).</p>
             </div>
             <span class="text-xs font-bold px-2.5 py-1 rounded-full ${m.netCashflow >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
               ${formatVND(m.netCashflow)}
             </span>
           </div>
 
+          <div class="p-3 rounded-2xl bg-butter/55 border border-peach flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-muted">Số tiền sau khi trừ khoản cần trả</span>
+            <span class="text-xs font-bold text-ink">${formatVND(m.baseAfterMandatory)}</span>
+          </div>
+
           <div class="grid grid-cols-2 gap-2.5">
             <div class="p-3 rounded-2xl bg-cream border border-peach/60">
-              <p class="text-[11px] text-muted">Tổng thu nhập</p>
-              <p class="text-sm font-bold text-emerald-700 mt-0.5">${formatVND(m.incomeTotal)}</p>
+              <p class="text-[11px] text-muted">Thu thêm trong khung</p>
+              <p class="text-sm font-bold text-emerald-700 mt-0.5">+${formatVND(m.incomeTotal)}</p>
             </div>
             <div class="p-3 rounded-2xl bg-cream border border-peach/60">
-              <p class="text-[11px] text-muted">Tổng chi tiêu</p>
-              <p class="text-sm font-bold text-blushDeep mt-0.5">${formatVND(m.expenseTotal)}</p>
+              <p class="text-[11px] text-muted">Chi thêm trong khung</p>
+              <p class="text-sm font-bold text-blushDeep mt-0.5">-${formatVND(m.expenseTotal)}</p>
             </div>
           </div>
 
           <div>
             <div class="flex items-center justify-between text-[11px] mb-1">
-              <span class="text-muted">Đã chi: <strong class="text-ink">${formatVND(m.expenseTotal)}</strong></span>
-              <span class="text-muted">Hạn mức: <strong class="text-ink">${formatVND(m.budgetLimit)}</strong></span>
+              <span class="text-muted">Đã chi thêm: <strong class="text-ink">${formatVND(m.expenseTotal)}</strong></span>
+              <span class="text-muted">Ngân sách nền: <strong class="text-ink">${formatVND(m.budgetLimit)}</strong></span>
             </div>
             <div class="w-full h-2.5 bg-peach/50 rounded-full overflow-hidden">
               <div class="h-full ${m.budgetUsagePct >= 90 ? 'bg-rose-500' : 'bg-blush'} rounded-full transition-all" style="width: ${m.budgetUsagePct}%"></div>
